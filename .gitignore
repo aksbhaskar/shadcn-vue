@@ -39,3 +39,7 @@ vite.config.ts.timestamp*
 **/temp.json
 
 .claude/*
+
+AGENTS.md
+.Codex/
+settings.local.json
