@@ -104,9 +104,12 @@ export async function isTypeScriptProject(cwd: string) {
 }
 
 export async function getProjectInfo(cwd: string): Promise<ProjectInfo | null> {
+  const detection = Promise.all([
+    detectFrameworkConfigFiles(cwd),
+    isTypeScriptProject(cwd),
+  ])
   const [
-    detectedFramework,
-    typescript,
+    [detectedFramework, typescript],
     isSrcDir,
     // isTsx,
     tailwindConfigFile,
@@ -116,13 +119,12 @@ export async function getProjectInfo(cwd: string): Promise<ProjectInfo | null> {
     packageJson,
     packageManager,
   ] = await Promise.all([
-    detectFrameworkConfigFiles(cwd),
-    isTypeScriptProject(cwd),
+    detection,
     fs.pathExists(path.resolve(cwd, 'src')),
     getTailwindConfigFile(cwd),
     getTailwindCssFile(cwd),
     getTailwindVersion(cwd),
-    getTsConfigAliasPrefix(cwd),
+    detection.then(([framework, isTypeScript]) => readAliasPrefix(cwd, framework, isTypeScript)),
     getPackageInfo(cwd, false),
     getPackageManager(cwd, { withFallback: true }),
   ])
@@ -251,6 +253,10 @@ export async function getFrameworkTsConfigPath(
 export async function getTsConfigAliasPrefix(cwd: string) {
   const detectedFramework = await detectFrameworkConfigFiles(cwd)
   const isTypeScript = await isTypeScriptProject(cwd)
+  return readAliasPrefix(cwd, detectedFramework, isTypeScript)
+}
+
+async function readAliasPrefix(cwd: string, detectedFramework: Framework | null, isTypeScript: boolean) {
   const tsConfig = await getTsconfig(
     cwd,
     await getFrameworkTsConfigPath(cwd, detectedFramework, isTypeScript),
